@@ -3,7 +3,7 @@
 The still paintings (lake-dusk.png, lake-moon.png) were made with PixelLab. This
 script adds the motion: swaying branches, water, a few petals, faint stars.
 
-Usage: python3 lake.py [dusk|moon ...]    writes ../assets/bio/lake-<name>.webp
+Usage: python3 lake.py [dusk|moon ...]    writes ../assets/bio/lake-<name>.webp and .gif
 Needs numpy and Pillow.
 """
 import sys
@@ -45,9 +45,9 @@ def water_mask(im, hz, open_x):
 def sway(name):
     """How far each part of the tree may move, in art pixels: tips most, trunk none."""
     if name == 'dusk':                                       # long hanging strands
-        a = 2.1 * ease(8, 108, Y) * ease(128, 142, X) * (1 - ease(205, 250, X))
+        a = 3.6 * ease(4, 104, Y) * ease(128, 142, X) * (1 - ease(205, 250, X))
         return a * (Y < 126) * ~((X > 200) & (Y > 100))   # the bank stays put
-    a = 1.25 * ease(140, 152, X) * (1 - ease(200, 262, X)) * (1 - ease(74, 84, Y))
+    a = 2.1 * ease(140, 152, X) * (1 - ease(200, 262, X)) * (1 - ease(74, 84, Y))
     return a
 
 
@@ -61,7 +61,7 @@ def render(name):
     q = np.random.default_rng(5)
     tone = [np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)]) for h in c['petals']]
     drops = [(q.uniform(*c['spawn'][:2]), q.uniform(*c['spawn'][2:]), q.random(), q.uniform(.38, .55), q.uniform(45, 150),
-              q.uniform(hz + 6, H - 3), q.random(), q.integers(4)) for _ in range(36)]
+              q.uniform(hz + 6, H - 3), q.random(), q.integers(4)) for _ in range(80)]
     glints = [(q.normal(c['path'][0], c['path'][1]) if q.random() < .7 else q.uniform(4, c['open_x'] - 8),
                int(q.uniform(hz + 3, H - 2)), q.random(), int(q.integers(1, 4)), int(q.integers(3, 8))) for _ in range(c['glint'])]
     stars = [(y, x) for y in range(1, 52) for x in range(1, 140)
@@ -75,7 +75,7 @@ def render(name):
         # water: each row slides a little, more so nearer to us
         near = (Y - hz) / (H - hz)
         flow = np.sin(Y * 1.9 + tau * 3 * p) + .6 * np.sin(Y * .8 - tau * 2 * p + X * .035)
-        wx = np.clip(X - np.round((.5 + 1.5 * near) * flow).astype(int), 0, W - 1)
+        wx = np.clip(X - np.round((1 + 2.4 * near) * flow).astype(int), 0, W - 1)
         im = base[Y, np.clip(X - dx, 0, W - 1)].copy()
         ok = water & water[Y, wx] & (dx == 0)
         im[ok] = base[Y, wx][ok]
@@ -96,19 +96,27 @@ def render(name):
                 s = u / fall
                 x = x0 - drift * s ** 1.25 + 4 * sin(tau * (1.6 * s + a))
                 y = y0 + (y1 - y0) * (.75 * s + .25 * s * s) + 1.6 * sin(tau * (3.2 * s + a))
-                w = 2 if (s * 9 + a) % 1 < .45 else 1
+                w = 2 if (s * 9 + a) % 1 < .7 else 1
+                tall = a > .5 and w == 2                         # nearer petals are bigger
                 fade = min(1, s * 9)
             else:
                 s = (u - fall) / (1 - fall)
-                x, y, w = x0 - drift + 4 * sin(tau * (1.6 + a)) - 11 * s, y1, 2
+                x, y, w, tall = x0 - drift + 4 * sin(tau * (1.6 + a)) - 11 * s, y1, 2, False
                 fade = .8 * min(1, (1 - s) * 4)
             x, y = int(round(x)), int(round(y))
             if 0 <= x < W - 1 and 0 <= y < H and (u < fall or water[y, x]):
-                im[y, x:x + w] = (im[y, x:x + w] * (1 - fade) + tone[t] * fade).astype(np.uint8)
+                part = im[y:y + 1 + tall, x:x + w]
+                part[:] = (part * (1 - fade) + tone[t] * fade).astype(np.uint8)
         out.append(Image.fromarray(im).resize((W * PX, H * PX), Image.Resampling.NEAREST))
     path = HERE.parent / 'assets' / 'bio' / f'lake-{name}.webp'
     out[0].save(path, save_all=True, append_images=out[1:], duration=MS, loop=0, lossless=True, quality=40, method=2)
-    print(path.name, path.stat().st_size // 1024, 'KB')
+    # a GIF too, for viewers that show WebP as a still
+    sheet = Image.fromarray(np.vstack([np.asarray(o)[::PX, ::PX] for o in out[::14]]))
+    pal = sheet.quantize(200, method=Image.Quantize.MEDIANCUT, kmeans=2)
+    gif = [o.quantize(palette=pal, dither=Image.Dither.NONE) for o in out]
+    gif[0].save(path.with_suffix('.gif'), save_all=True, append_images=gif[1:], duration=MS, loop=0, optimize=False)
+    for q in (path, path.with_suffix('.gif')):
+        print(q.name, q.stat().st_size // 1024, 'KB')
 
 
 if __name__ == '__main__':
