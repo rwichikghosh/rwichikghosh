@@ -3,5 +3,5 @@
 <img width="100%" src="./assets/pond.svg" alt="A koi pond in the rain that turns from day to night. Quiet worlds, made with care. I build games, maps and small worlds. Projects: Balconia, a cosy farming game on a balcony plant shelf (Unity game, in progress). Herat Musalla, a lost 15th-century complex, rebuilt tile by tile (Blender model, in progress). IndiaCiv, India as a strategy-game map of 21,209 hexes (interactive map, in progress). On This Earth, a tribute to Palestinian culture. CentileQuant, a company valuation tool that shows its working. Thank you for stopping by." />
 </p>
 <p align="center">
-<a href="https://github.com/rwichikghosh/rwichikghosh/tree/main/balconia#readme"><b>Balconia</b></a> &nbsp;·&nbsp; <a href="https://github.com/rwichikghosh/Palestine_Tribute"><b>On This Earth</b></a> &nbsp;·&nbsp; <a href="https://rwichikghosh.github.io/CentileQuant/"><b>CentileQuant</b></a>
+<a href="https://github.com/rwichikghosh/rwichikghosh/blob/main/balconia/README.md"><b>Balconia</b></a> &nbsp;·&nbsp; <a href="https://github.com/rwichikghosh/Palestine_Tribute"><b>On This Earth</b></a> &nbsp;·&nbsp; <a href="https://rwichikghosh.github.io/CentileQuant/"><b>CentileQuant</b></a>
 </p>
