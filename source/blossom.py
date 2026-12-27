@@ -101,34 +101,46 @@ def make_bank():
     return im
 
 
+# tiers of blossom: x, y, half width, height above, depth below, in front of the limbs?
+TIERS = [(141, 27, 30, 12, 6, 0), (112, 30, 20, 7, 4, 0), (166, 33, 16, 8, 5, 0),
+         (140, 14, 20, 9, 5, 1), (157, 19, 15, 7, 4, 1), (123, 19, 15, 7, 4, 1),
+         (166, 27, 15, 7, 4, 1), (111, 27, 18, 7, 4, 1),
+         (95, 34, 14, 5, 3, 1), (170, 38, 13, 5, 3, 1), (140, 28, 13, 5, 3, 1)]
+LIMBS = [[(143, 80, 5.2), (139, 72, 4), (136, 63, 3.4), (137, 54, 3.1), (140, 46, 2.8)],
+         [(137, 55, 2.6), (130, 46, 2.2), (120, 40, 1.7), (108, 37, 1.3), (97, 36, .8)],
+         [(140, 47, 2.6), (138, 37, 2), (141, 26, 1.4)], [(140, 47, 2.4), (149, 40, 1.9), (158, 32, 1.4), (163, 25, .9)],
+         [(149, 40, 1.4), (160, 40, 1.1), (170, 40, .7)], [(120, 40, 1.2), (115, 32, .8)],
+         [(141, 76, 3), (133, 79, 1.8), (126, 80, .8)], [(144, 76, 3), (152, 79, 1.8), (160, 80, .8)]]
+
+
 def make_tree():
     trunk = layer()
-    for x0, y0, r0, x1, y1, r1 in ((141, 78, 5, 136, 58, 3.6), (136, 58, 3.6, 137, 48, 3.4), (137, 50, 3, 119, 36, 1.8), (119, 36, 1.8, 92, 30, .8),
-                                   (137, 49, 2.8, 135, 20, 1.2), (137, 49, 2.8, 160, 32, 1.8), (160, 32, 1.8, 172, 24, 1),
-                                   (138, 76, 3, 128, 79, 1), (143, 76, 3, 155, 79, 1)):
-        dx, dy = x1 - x0, y1 - y0
-        t = np.clip(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
-        ox, oy, R = X - x0 - t * dx, Y - y0 - t * dy, r0 + (r1 - r0) * t
-        m = ox * ox + oy * oy <= R * R
-        s = (ox if abs(dy) > abs(dx) else oy) / R
-        fill(trunk, m, '7a5048')
-        fill(trunk, m & (s > .3), '543440')
-        fill(trunk, m & (s < -.45), 'a87860')
-    q = np.random.default_rng(12)
+    for limb in LIMBS:
+        for (x0, y0, r0), (x1, y1, r1) in zip(limb, limb[1:]):
+            dx, dy = x1 - x0, y1 - y0
+            t = np.clip(((X - x0) * dx + (Y - y0) * dy) / (dx * dx + dy * dy), 0, 1)
+            ox, oy, R = X - x0 - t * dx, Y - y0 - t * dy, r0 + (r1 - r0) * t
+            m = ox * ox + oy * oy <= R * R
+            s = (ox if abs(dy) > abs(dx) else oy) / R
+            fill(trunk, m, '7a5048')
+            fill(trunk, m & (s > .35), '543440')
+            fill(trunk, m & (s < -.5), 'a87860')
+    q = np.random.default_rng(5)
     out = []
-    for mx, my, rx, ry, k, front in ((148, 26, 31, 14, 46, 0), (114, 27, 25, 9, 26, 0), (137, 13, 23, 9, 24, 1), (161, 17, 18, 9, 18, 1),
-                                     (114, 20, 17, 7, 16, 1), (92, 28, 12, 4, 9, 1), (170, 31, 12, 7, 12, 1), (125, 29, 9, 4, 6, 1), (148, 29, 8, 4, 6, 1), (165, 41, 12, 4, 8, 1)):
+    for cx, cy, rx, up, down, front in TIERS:
         lay = layer()
-        c = sorted(((my + sin(a) * d * ry * .8, mx + cos(a) * d * rx * .85) for a, d in zip(q.uniform(0, tau, k), q.random(k) ** .5)))
-        for cy, cx in c:
-            r = q.uniform(3.6, 5.6) * (.75 if ry < 5 else 1)
-            tone = 1 if front else 0
-            low = (cy - my) / ry > .35 or (cx - mx) / rx > .6
-            fill(lay, ell(cx, cy, r, r * .85), PINK[max(0, tone + 0 - low)])
-            fill(lay, ell(cx - .7, cy - .8, r * .8, r * .62), PINK[tone + 1 - low])
-            if front:
-                fill(lay, ell(cx - 1.3, cy - 1.5, r * .45, r * .32), PINK[3 - low])
-        out.append((front, mx, lay))
+        col = (X // 2).astype(int)                           # leafy edges step in 2px sprigs
+        jag = [q.integers(0, 3, W)[col] * .8 for _ in range(4)]
+        u = np.clip(np.abs((X - cx) / rx), 0, 1)
+        arch = (1 - u ** 2.4) ** .62
+        top, low = cy - up * arch + jag[0] - .8, cy + down * arch ** .7 - jag[1] * 1.3 + 1.2 + .9 * np.sin(X * .75 + cx)
+        m = (np.abs(X - cx) < rx) & (Y >= top) & (Y <= low)
+        lean = (X - cx) / rx                                 # sun comes from the left
+        fill(lay, m, PINK[1 if front else 0])
+        if front:
+            fill(lay, m & (Y < cy - up * .02 * (1 + lean) - lean * 1.6 + jag[2]), PINK[2])
+            fill(lay, m & (Y < top + up * (.42 - .30 * lean) - .8 + jag[3] * .8) & (lean < .75), PINK[3])
+        out.append((front, cx, lay))
     return trunk, out
 
 
@@ -212,13 +224,13 @@ def bank_life(lay, p, f):
         sprite(lay, 123 + 8 * min(1, up * 3), 71 - 40 * max(0, up - .25), SQUIRREL[(f // 4) % 2], SQ)
     sprite(lay, 162, 62, SQUIRREL[(f // 5 + 1) % 2], SQ, True)
     hop = sin(tau * p * 12) > .8
-    sprite(lay, 104, 11 - hop, BIRD, BLUE)
+    sprite(lay, 104, 17 - hop, BIRD, BLUE)
     t = (p - .14) / .22                                      # the other loops over the lake
     if 0 < t < 1:
         e = sm(0, 1, t)
-        sprite(lay, 86 - 48 * sin(pi * e) - 8 * sin(tau * e), 21 + 14 * sin(tau * e) * sin(pi * e), BIRD_FLY[f // 2 % 2], BLUE, e > .5)
+        sprite(lay, 88 - 48 * sin(pi * e) - 8 * sin(tau * e), 25 + 14 * sin(tau * e) * sin(pi * e), BIRD_FLY[f // 2 % 2], BLUE, e > .5)
     else:
-        sprite(lay, 86, 21, BIRD, BLUE)
+        sprite(lay, 88, 25, BIRD, BLUE)
 
 
 def petals(im, p, n):
