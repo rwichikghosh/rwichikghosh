@@ -66,4 +66,4 @@ A cosy farming game on a balcony plant shelf. Made in Unity, in progress.
 </tr>
 </table>
 
-[Back to the pond](https://github.com/rwichikghosh)
+[Back to my profile](https://github.com/rwichikghosh)
